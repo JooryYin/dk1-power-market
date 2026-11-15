@@ -1,0 +1,13 @@
+[project]
+name = "dk1market"
+version = "0.1.0"
+description = "Analysis and forecasting of DK1 day-ahead electricity prices using Energinet open data"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas", "requests"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
