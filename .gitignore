@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# downloaded data (re-download with scripts/download_prices.py)
+data/*.csv
