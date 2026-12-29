@@ -47,3 +47,9 @@ def test_empty_response_raises(monkeypatch):
     monkeypatch.setattr(data.requests, "get", lambda url, params, timeout: FakeResponse({"records": []}))
     with pytest.raises(ValueError, match="no records"):
         data.fetch_dataset("DayAheadPrices", "2025-10-01", "2025-10-02")
+
+
+def test_each_dataset_sorts_by_its_own_time_column():
+    assert data.build_params("2025-10-01", "2025-10-02", "DK1", "HourUTC")["sort"] == "HourUTC ASC"
+    assert "sort" not in data.build_params("2025-10-01", "2025-10-02", "DK1", None)
+    assert data.SORT_COLUMN["Forecasts_Hour"] == "HourUTC"

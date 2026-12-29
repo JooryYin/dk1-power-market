@@ -14,13 +14,24 @@ import requests
 
 API_URL = "https://api.energidataservice.dk/dataset/{dataset}"
 
+# Column to sort by in each dataset (the datasets use different time columns)
+SORT_COLUMN = {
+    "DayAheadPrices": "TimeUTC",
+    "Elspotprices": "HourUTC",
+    "Forecasts_Hour": "HourUTC",
+}
 
-def build_params(start: str, end: str, price_area: str | None = None) -> dict:
+
+def build_params(
+    start: str, end: str, price_area: str | None = None, sort_column: str | None = "TimeUTC"
+) -> dict:
     """Build the query parameters for one API request.
 
     start and end are dates as "YYYY-MM-DD"; end is exclusive.
     """
-    params = {"start": start, "end": end, "limit": 0, "sort": "TimeUTC ASC"}
+    params = {"start": start, "end": end, "limit": 0}
+    if sort_column is not None:
+        params["sort"] = f"{sort_column} ASC"
     if price_area is not None:
         params["filter"] = json.dumps({"PriceArea": [price_area]})
     return params
@@ -46,10 +57,9 @@ def fetch_dataset(
     Example
     -------
     >>> prices = fetch_dataset("DayAheadPrices", "2025-10-01", "2025-11-01")
+    >>> wind_solar = fetch_dataset("Forecasts_Hour", "2025-10-01", "2025-11-01")
     """
-    params = build_params(start, end, price_area)
-    if dataset == "Elspotprices":
-        params["sort"] = "HourUTC ASC"  # the older dataset uses hourly columns
+    params = build_params(start, end, price_area, SORT_COLUMN.get(dataset))
     response = requests.get(API_URL.format(dataset=dataset), params=params, timeout=timeout)
     response.raise_for_status()
     return records_to_frame(response.json()["records"])

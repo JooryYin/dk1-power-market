@@ -14,8 +14,15 @@ import pandas as pd
 
 
 def find_time_column(df: pd.DataFrame) -> str:
-    """Return the UTC time column, e.g. "HourUTC" or "TimeUTC"."""
-    candidates = [c for c in df.columns if c.upper().endswith("UTC")]
+    """Return the UTC time column, e.g. "HourUTC" or "TimeUTC".
+
+    Some datasets also have a "TimestampUTC" column (when a forecast was made);
+    that is not the time the value is valid for, so it is skipped.
+    """
+    candidates = [
+        c for c in df.columns
+        if c.upper().endswith("UTC") and not c.upper().startswith("TIMESTAMP")
+    ]
     if len(candidates) != 1:
         raise ValueError(f"Expected one UTC time column, found {candidates}")
     return candidates[0]
@@ -54,3 +61,41 @@ def to_hourly_prices(df: pd.DataFrame, currency: str = "EUR") -> pd.Series:
 def missing_hours(series: pd.Series) -> pd.DatetimeIndex:
     """Return the hours inside the series' range that have no value."""
     return series.index[series.isna()]
+
+
+# Forecast types in the "Forecasts_Hour" dataset and the column names used here
+FORECAST_TYPES = {
+    "Offshore Wind": "wind_offshore_mwh",
+    "Onshore Wind": "wind_onshore_mwh",
+    "Solar": "solar_mwh",
+}
+
+
+def to_hourly_forecasts(df: pd.DataFrame, value_column: str = "ForecastDayAhead") -> pd.DataFrame:
+    """Convert raw "Forecasts_Hour" records to one hourly table in UTC.
+
+    The dataset has one row per hour and forecast type (offshore wind, onshore
+    wind, solar). The day-ahead forecast is used because it is what is known
+    when the day-ahead auction closes, so the price model does not see the future.
+
+    Returns columns wind_offshore_mwh, wind_onshore_mwh, solar_mwh and wind_total_mwh.
+    """
+    missing = {"ForecastType", value_column} - set(df.columns)
+    if missing:
+        raise ValueError(f"Columns {sorted(missing)} not found; columns are {list(df.columns)}")
+    time_col = find_time_column(df)
+
+    data = pd.DataFrame({
+        "time_utc": pd.to_datetime(df[time_col], utc=True),
+        "type": df["ForecastType"].map(FORECAST_TYPES),
+        "value": pd.to_numeric(df[value_column], errors="coerce"),
+    }).dropna(subset=["type"])
+    table = data.pivot_table(index="time_utc", columns="type", values="value", aggfunc="mean")
+    table = table.resample("1h").mean()
+    for col in FORECAST_TYPES.values():
+        if col not in table.columns:
+            table[col] = float("nan")
+    table = table[list(FORECAST_TYPES.values())]
+    table["wind_total_mwh"] = table["wind_offshore_mwh"] + table["wind_onshore_mwh"]
+    table.columns.name = None
+    return table
