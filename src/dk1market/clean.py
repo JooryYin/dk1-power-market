@@ -75,8 +75,9 @@ def to_hourly_forecasts(df: pd.DataFrame, value_column: str = "ForecastDayAhead"
     """Convert raw "Forecasts_Hour" records to one hourly table in UTC.
 
     The dataset has one row per hour and forecast type (offshore wind, onshore
-    wind, solar). The day-ahead forecast is used because it is what is known
-    when the day-ahead auction closes, so the price model does not see the future.
+    wind, solar). The day-ahead forecast is used instead of actual production,
+    which would leak the real outcome. Its exact publication time is not verified
+    and may be later than the auction at noon.
 
     Returns columns wind_offshore_mwh, wind_onshore_mwh, solar_mwh and wind_total_mwh.
     """

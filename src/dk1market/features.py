@@ -4,8 +4,9 @@ The DK1 day-ahead auction closes at noon the day before delivery. A fair model
 may therefore only use information that is known at that moment:
   * calendar information (hour, weekday, month)
   * prices of earlier days (all of yesterday's prices are known)
-  * day-ahead forecasts of wind and solar production for the delivery day
-The features below follow that rule, so the backtest does not "see the future".
+The price and calendar features follow that rule. The wind and solar inputs are
+Energinet's published day-ahead forecasts; their exact publication time is not
+verified and may be later than the auction, so results may be a bit optimistic.
 """
 
 from __future__ import annotations
